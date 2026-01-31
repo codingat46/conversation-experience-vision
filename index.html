@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conversation Experience Design</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: #1B1B1B;
+      color: #FFFFFF;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .slideshow {
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+    }
+
+    .slide {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Title-only slides (centered) */
+    .slide.title-only {
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide-title {
+      font-size: clamp(2rem, 5vw, 4rem);
+      font-weight: 300;
+      text-align: center;
+      animation: fadeScale 0.5s ease-out;
+    }
+
+    .highlight-good { color: #FF6B35; font-weight: 500; }
+    .highlight-great { color: #7B68EE; font-weight: 500; }
+    .highlight-exceptional { color: #00CED1; font-weight: 500; }
+
+    @keyframes fadeScale {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Split layout for script slides */
+    .slide.split-layout {
+      display: flex;
+      flex-direction: row;
+    }
+
+    .context-panel {
+      width: 35%;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border-right: 1px solid #2A2A2A;
+      overflow-y: auto;
+    }
+
+    .context-section {
+      margin-bottom: 28px;
+    }
+
+    .context-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .context-section-title {
+      font-size: clamp(1rem, 1.8vw, 1.3rem);
+      font-weight: 300;
+      margin-bottom: 12px;
+    }
+
+    .context-section-title.past {
+      color: #444;
+    }
+
+    .context-section-title.current {
+      color: #888;
+    }
+
+    .context-principle {
+      margin-bottom: 6px;
+      padding-left: 12px;
+      border-left: 2px solid transparent;
+    }
+
+    .context-principle.past {
+      border-left-color: #333;
+    }
+
+    .context-principle.current {
+      border-left-color: #666;
+    }
+
+    .context-principle-label {
+      font-size: clamp(0.8rem, 1.2vw, 0.95rem);
+      font-weight: 300;
+      margin-bottom: 2px;
+    }
+
+    .context-principle.past .context-principle-label {
+      color: #3a3a3a;
+    }
+
+    .context-principle.current .context-principle-label {
+      color: #666;
+    }
+
+    .context-principle-text {
+      font-size: clamp(0.95rem, 1.6vw, 1.15rem);
+      font-weight: 600;
+    }
+
+    .context-principle.past .context-principle-text {
+      color: #444;
+    }
+
+    .context-principle.current .context-principle-text {
+      color: #FFFFFF;
+    }
+
+    .chat-panel {
+      width: 65%;
+      padding: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Chat container */
+    .chat-container {
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      opacity: 0;
+    }
+
+    .chat-row.agent { flex-direction: row; }
+    .chat-row.user { flex-direction: row-reverse; }
+
+    .chat-row.animate-in.agent { animation: slideInLeft 0.4s ease-out forwards; }
+    .chat-row.animate-in.user { animation: slideInRight 0.4s ease-out forwards; }
+
+    /* Avatar icons */
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .avatar.agent { background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%); }
+    .avatar.user { background: linear-gradient(135deg, #F97316 0%, #EA580C 100%); }
+    .avatar svg { width: 18px; height: 18px; }
+
+    .chat-bubble {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: clamp(0.85rem, 1.5vw, 1rem);
+      line-height: 1.4;
+    }
+
+    .chat-bubble.agent {
+      background: #3A3A3C;
+      color: #FFFFFF;
+      border-bottom-left-radius: 4px;
+    }
+
+    .chat-bubble.user {
+      background: #007AFF;
+      color: #FFFFFF;
+      border-bottom-right-radius: 4px;
+    }
+
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* Streaming text */
+    .chat-bubble .streaming-text .word {
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .chat-bubble .streaming-text .word.visible { opacity: 1; }
+
+    /* Progress bar */
+    .progress-container {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: #2A2A2A;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #FF6B35 0%, #7B68EE 50%, #00CED1 100%);
+      width: 0%;
+      transition: width 0.1s linear;
+    }
+
+    /* End slide */
+    .end-slide {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    .adobe-logo {
+      width: 80px;
+      height: 80px;
+      margin-bottom: 24px;
+    }
+
+    .end-tagline {
+      font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+      font-weight: 400;
+      color: #CCCCCC;
+    }
+
+    .end-word-container {
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      font-weight: 600;
+      height: 1.3em;
+      position: relative;
+      margin: 16px 0;
+      min-width: 300px;
+    }
+
+    .end-word {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .end-word.visible { opacity: 1; }
+    .end-word.good { color: #FF6B35; }
+    .end-word.great { color: #7B68EE; }
+    .end-word.exceptional { color: #00CED1; }
+
+    /* Controls */
+    .controls-hint {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      font-size: 0.75rem;
+      color: #666;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .slideshow:hover .controls-hint { opacity: 1; }
+
+    .restart-btn {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: #3A3A3C;
+      color: #FFFFFF;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, background 0.2s ease;
+    }
+
+    .restart-btn.show { opacity: 1; visibility: visible; }
+    .restart-btn:hover { background: #007AFF; }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .slide.split-layout { flex-direction: column; }
+      .context-panel {
+        width: 100%;
+        padding: 20px;
+        border-right: none;
+        border-bottom: 1px solid #2A2A2A;
+        max-height: 40vh;
+      }
+      .chat-panel { width: 100%; padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="slideshow" id="slideshow">
+
+    <!-- Slide 1: Title - Good -->
+    <div class="slide title-only" data-duration="3000">
+      <h1 class="slide-title">What's a <span class="highlight-good">good</span> conversation?</h1>
+    </div>
+
+    <!-- Slide 2: Good - Is Inviting -->
+    <div class="slide split-layout" data-duration="14000" data-chat="true">
+      <div class="context-panel">
+        <div class="context-section">
+          <div class="context-section-title current">What's a <span class="highlight-good">good</span> conversation?</div>
+          <div class="context-principle current">
+            <div class="context-principle-label">A <span class="highlight-good">good</span> conversation</div>
+            <div class="context-principle-text">is inviting</div>
+          </div>
+        </div>
+      </div>
+      <div class="chat-panel">
+        <div class="chat-container">
+          <div class="chat-row agent" data-delay="300"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">Hi Austin! Welcome to Adobe Support. How can I help you today?</div></div>
+          <div class="chat-row user" data-delay="3000"><div class="avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="5" fill="#FFF"/><ellipse cx="12" cy="20" rx="8" ry="5" fill="#FFF"/><circle cx="9" cy="7" r="0.5" fill="#EA580C"/><circle cx="15" cy="7" r="0.5" fill="#EA580C"/><path d="M10 9.5C10.5 10 11.5 10.5 14 9.5" stroke="#EA580C" stroke-width="0.5" stroke-linecap="round"/></svg></div><div class="chat-bubble user">I need access to AEP for the new project</div></div>
+          <div class="chat-row agent" data-delay="5500"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">I'd be happy to help with that! Let me check your project assignments.</div></div>
+          <div class="chat-row agent" data-delay="8500"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">Done! You now have access to Adobe Experience Platform. You'll receive a confirmation email shortly.</div></div>
+          <div class="chat-row user" data-delay="12000"><div class="avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="5" fill="#FFF"/><ellipse cx="12" cy="20" rx="8" ry="5" fill="#FFF"/><circle cx="9" cy="7" r="0.5" fill="#EA580C"/><circle cx="15" cy="7" r="0.5" fill="#EA580C"/><path d="M10 9.5C10.5 10 11.5 10.5 14 9.5" stroke="#EA580C" stroke-width="0.5" stroke-linecap="round"/></svg></div><div class="chat-bubble user">Perfect, thanks!</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 3: Good - Completes Tasks -->
+    <div class="slide split-layout" data-duration="14000" data-chat="true">
+      <div class="context-panel">
+        <div class="context-section">
+          <div class="context-section-title current">What's a <span class="highlight-good">good</span> conversation?</div>
+          <div class="context-principle past">
+            <div class="context-principle-label">A <span style="color:#553311">good</span> conversation</div>
+            <div class="context-principle-text">is inviting</div>
+          </div>
+          <div class="context-principle current">
+            <div class="context-principle-label">A <span class="highlight-good">good</span> conversation</div>
+            <div class="context-principle-text">completes tasks</div>
+          </div>
+        </div>
+      </div>
+      <div class="chat-panel">
+        <div class="chat-container">
+          <div class="chat-row agent" data-delay="300"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">Hey Chloe! I'm here to help with your furniture order. What's on your mind?</div></div>
+          <div class="chat-row user" data-delay="3000"><div class="avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="5" fill="#FFF"/><ellipse cx="12" cy="20" rx="8" ry="5" fill="#FFF"/><circle cx="9" cy="7" r="0.5" fill="#EA580C"/><circle cx="15" cy="7" r="0.5" fill="#EA580C"/><path d="M10 9.5C10.5 10 11.5 10.5 14 9.5" stroke="#EA580C" stroke-width="0.5" stroke-linecap="round"/></svg></div><div class="chat-bubble user">When will my couch be delivered?</div></div>
+          <div class="chat-row agent" data-delay="5500"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">Your sectional sofa is scheduled for Thursday, Feb 6th between 2-6 PM.</div></div>
+          <div class="chat-row user" data-delay="8000"><div class="avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="5" fill="#FFF"/><ellipse cx="12" cy="20" rx="8" ry="5" fill="#FFF"/><circle cx="9" cy="7" r="0.5" fill="#EA580C"/><circle cx="15" cy="7" r="0.5" fill="#EA580C"/><path d="M10 9.5C10.5 10 11.5 10.5 14 9.5" stroke="#EA580C" stroke-width="0.5" stroke-linecap="round"/></svg></div><div class="chat-bubble user">Can I get a reminder the day before?</div></div>
+          <div class="chat-row agent" data-delay="10500"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">Absolutely! I've scheduled a reminder for Wednesday evening. You'll also get a text 30 minutes before delivery.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 4: Title - Great -->
+    <div class="slide title-only" data-duration="3000">
+      <h1 class="slide-title">What's a <span class="highlight-great">great</span> conversation?</h1>
+    </div>
+
+    <!-- Slide 5: Great - Disambiguates -->
+    <div class="slide split-layout" data-duration="16000" data-chat="true">
+      <div class="context-panel">
+        <div class="context-section">
+          <div class="context-section-title past">What's a <span style="color:#553311">good</span> conversation?</div>
+          <div class="context-principle past">
+            <div class="context-principle-label">A <span style="color:#553311">good</span> conversation</div>
+            <div class="context-principle-text">is inviting</div>
+          </div>
+          <div class="context-principle past">
+            <div class="context-principle-label">A <span style="color:#553311">good</span> conversation</div>
+            <div class="context-principle-text">completes tasks</div>
+          </div>
+        </div>
+        <div class="context-section">
+          <div class="context-section-title current">What's a <span class="highlight-great">great</span> conversation?</div>
+          <div class="context-principle current">
+            <div class="context-principle-label">A <span class="highlight-great">great</span> conversation</div>
+            <div class="context-principle-text">disambiguates</div>
+          </div>
+        </div>
+      </div>
+      <div class="chat-panel">
+        <div class="chat-container">
+          <div class="chat-row user" data-delay="300"><div class="avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="5" fill="#FFF"/><ellipse cx="12" cy="20" rx="8" ry="5" fill="#FFF"/><circle cx="9" cy="7" r="0.5" fill="#EA580C"/><circle cx="15" cy="7" r="0.5" fill="#EA580C"/><path d="M10 9.5C10.5 10 11.5 10.5 14 9.5" stroke="#EA580C" stroke-width="0.5" stroke-linecap="round"/></svg></div><div class="chat-bubble user">What was our revenue last quarter?</div></div>
+          <div class="chat-row agent" data-delay="2500"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">I can look that up! Just to clarify—are you asking about your team's revenue, North America, or global?</div></div>
+          <div class="chat-row user" data-delay="6500"><div class="avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="5" fill="#FFF"/><ellipse cx="12" cy="20" rx="8" ry="5" fill="#FFF"/><circle cx="9" cy="7" r="0.5" fill="#EA580C"/><circle cx="15" cy="7" r="0.5" fill="#EA580C"/><path d="M10 9.5C10.5 10 11.5 10.5 14 9.5" stroke="#EA580C" stroke-width="0.5" stroke-linecap="round"/></svg></div><div class="chat-bubble user">Just my team</div></div>
+          <div class="chat-row agent" data-delay="9000"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">Your team's Q4 revenue was $2.4M, up 12% from Q3. Want me to break it down by product line?</div></div>
+          <div class="chat-row user" data-delay="13500"><div class="avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="5" fill="#FFF"/><ellipse cx="12" cy="20" rx="8" ry="5" fill="#FFF"/><circle cx="9" cy="7" r="0.5" fill="#EA580C"/><circle cx="15" cy="7" r="0.5" fill="#EA580C"/><path d="M10 9.5C10.5 10 11.5 10.5 14 9.5" stroke="#EA580C" stroke-width="0.5" stroke-linecap="round"/></svg></div><div class="chat-bubble user">Yes please!</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 6: Great - Handles Errors Gracefully -->
+    <div class="slide split-layout" data-duration="16000" data-chat="true">
+      <div class="context-panel">
+        <div class="context-section">
+          <div class="context-section-title past">What's a <span style="color:#553311">good</span> conversation?</div>
+          <div class="context-principle past">
+            <div class="context-principle-label">A <span style="color:#553311">good</span> conversation</div>
+            <div class="context-principle-text">is inviting</div>
+          </div>
+          <div class="context-principle past">
+            <div class="context-principle-label">A <span style="color:#553311">good</span> conversation</div>
+            <div class="context-principle-text">completes tasks</div>
+          </div>
+        </div>
+        <div class="context-section">
+          <div class="context-section-title current">What's a <span class="highlight-great">great</span> conversation?</div>
+          <div class="context-principle past">
+            <div class="context-principle-label">A <span style="color:#3a3066">great</span> conversation</div>
+            <div class="context-principle-text">disambiguates</div>
+          </div>
+          <div class="context-principle current">
+            <div class="context-principle-label">A <span class="highlight-great">great</span> conversation</div>
+            <div class="context-principle-text">handles errors gracefully</div>
+          </div>
+        </div>
+      </div>
+      <div class="chat-panel">
+        <div class="chat-container">
+          <div class="chat-row user" data-delay="300"><div class="avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="5" fill="#FFF"/><ellipse cx="12" cy="20" rx="8" ry="5" fill="#FFF"/><circle cx="9" cy="7" r="0.5" fill="#EA580C"/><circle cx="15" cy="7" r="0.5" fill="#EA580C"/><path d="M10 9.5C10.5 10 11.5 10.5 14 9.5" stroke="#EA580C" stroke-width="0.5" stroke-linecap="round"/></svg></div><div class="chat-bubble user">Create a journey for cart abandonment</div></div>
+          <div class="chat-row agent" data-delay="2500"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">I started building that journey, but hit a snag—the email template isn't configured yet.</div></div>
+          <div class="chat-row agent" data-delay="6000"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">Would you like me to use a default template, or set up a custom one first?</div></div>
+          <div class="chat-row user" data-delay="9500"><div class="avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="5" fill="#FFF"/><ellipse cx="12" cy="20" rx="8" ry="5" fill="#FFF"/><circle cx="9" cy="7" r="0.5" fill="#EA580C"/><circle cx="15" cy="7" r="0.5" fill="#EA580C"/><path d="M10 9.5C10.5 10 11.5 10.5 14 9.5" stroke="#EA580C" stroke-width="0.5" stroke-linecap="round"/></svg></div><div class="chat-bubble user">Use the default for now</div></div>
+          <div class="chat-row agent" data-delay="12000"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">Done! Your cart abandonment journey is live. I've scheduled a follow-up reminder to customize the template later.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 7: Title - Exceptional -->
+    <div class="slide title-only" data-duration="3000">
+      <h1 class="slide-title">What's an <span class="highlight-exceptional">exceptional</span> conversation?</h1>
+    </div>
+
+    <!-- Slide 8: Exceptional - Anticipates Needs -->
+    <div class="slide split-layout" data-duration="16000" data-chat="true">
+      <div class="context-panel">
+        <div class="context-section">
+          <div class="context-section-title past">What's a <span style="color:#553311">good</span> conversation?</div>
+          <div class="context-principle past">
+            <div class="context-principle-label">A <span style="color:#553311">good</span> conversation</div>
+            <div class="context-principle-text">is inviting</div>
+          </div>
+          <div class="context-principle past">
+            <div class="context-principle-label">A <span style="color:#553311">good</span> conversation</div>
+            <div class="context-principle-text">completes tasks</div>
+          </div>
+        </div>
+        <div class="context-section">
+          <div class="context-section-title past">What's a <span style="color:#3a3066">great</span> conversation?</div>
+          <div class="context-principle past">
+            <div class="context-principle-label">A <span style="color:#3a3066">great</span> conversation</div>
+            <div class="context-principle-text">disambiguates</div>
+          </div>
+          <div class="context-principle past">
+            <div class="context-principle-label">A <span style="color:#3a3066">great</span> conversation</div>
+            <div class="context-principle-text">handles errors gracefully</div>
+          </div>
+        </div>
+        <div class="context-section">
+          <div class="context-section-title current">What's an <span class="highlight-exceptional">exceptional</span> conversation?</div>
+          <div class="context-principle current">
+            <div class="context-principle-label">An <span class="highlight-exceptional">exceptional</span> conversation</div>
+            <div class="context-principle-text">anticipates needs</div>
+          </div>
+        </div>
+      </div>
+      <div class="chat-panel">
+        <div class="chat-container">
+          <div class="chat-row user" data-delay="300"><div class="avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="5" fill="#FFF"/><ellipse cx="12" cy="20" rx="8" ry="5" fill="#FFF"/><circle cx="9" cy="7" r="0.5" fill="#EA580C"/><circle cx="15" cy="7" r="0.5" fill="#EA580C"/><path d="M10 9.5C10.5 10 11.5 10.5 14 9.5" stroke="#EA580C" stroke-width="0.5" stroke-linecap="round"/></svg></div><div class="chat-bubble user">Is my flight on time?</div></div>
+          <div class="chat-row agent" data-delay="2500"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">Your flight AA 2847 is delayed 2 hours due to weather. I found 3 earlier alternatives—want me to rebook you?</div></div>
+          <div class="chat-row user" data-delay="7000"><div class="avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="5" fill="#FFF"/><ellipse cx="12" cy="20" rx="8" ry="5" fill="#FFF"/><circle cx="9" cy="7" r="0.5" fill="#EA580C"/><circle cx="15" cy="7" r="0.5" fill="#EA580C"/><path d="M10 9.5C10.5 10 11.5 10.5 14 9.5" stroke="#EA580C" stroke-width="0.5" stroke-linecap="round"/></svg></div><div class="chat-bubble user">Yes, the earliest one please</div></div>
+          <div class="chat-row agent" data-delay="9500"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">Done! You're now on AA 2201 departing at 2:15 PM. I also pushed your hotel check-in back to 9 PM.</div></div>
+          <div class="chat-row user" data-delay="14000"><div class="avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="5" fill="#FFF"/><ellipse cx="12" cy="20" rx="8" ry="5" fill="#FFF"/><circle cx="9" cy="7" r="0.5" fill="#EA580C"/><circle cx="15" cy="7" r="0.5" fill="#EA580C"/><path d="M10 9.5C10.5 10 11.5 10.5 14 9.5" stroke="#EA580C" stroke-width="0.5" stroke-linecap="round"/></svg></div><div class="chat-bubble user">You read my mind, thank you!</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 9: Exceptional - Is Personalized -->
+    <div class="slide split-layout" data-duration="16000" data-chat="true">
+      <div class="context-panel">
+        <div class="context-section">
+          <div class="context-section-title past">What's a <span style="color:#553311">good</span> conversation?</div>
+          <div class="context-principle past">
+            <div class="context-principle-label">A <span style="color:#553311">good</span> conversation</div>
+            <div class="context-principle-text">is inviting</div>
+          </div>
+          <div class="context-principle past">
+            <div class="context-principle-label">A <span style="color:#553311">good</span> conversation</div>
+            <div class="context-principle-text">completes tasks</div>
+          </div>
+        </div>
+        <div class="context-section">
+          <div class="context-section-title past">What's a <span style="color:#3a3066">great</span> conversation?</div>
+          <div class="context-principle past">
+            <div class="context-principle-label">A <span style="color:#3a3066">great</span> conversation</div>
+            <div class="context-principle-text">disambiguates</div>
+          </div>
+          <div class="context-principle past">
+            <div class="context-principle-label">A <span style="color:#3a3066">great</span> conversation</div>
+            <div class="context-principle-text">handles errors gracefully</div>
+          </div>
+        </div>
+        <div class="context-section">
+          <div class="context-section-title current">What's an <span class="highlight-exceptional">exceptional</span> conversation?</div>
+          <div class="context-principle past">
+            <div class="context-principle-label">An <span style="color:#006666">exceptional</span> conversation</div>
+            <div class="context-principle-text">anticipates needs</div>
+          </div>
+          <div class="context-principle current">
+            <div class="context-principle-label">An <span class="highlight-exceptional">exceptional</span> conversation</div>
+            <div class="context-principle-text">is personalized</div>
+          </div>
+        </div>
+      </div>
+      <div class="chat-panel">
+        <div class="chat-container">
+          <div class="chat-row agent" data-delay="300"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">Welcome back, Maya! I see you were working on the Q1 campaign yesterday. Ready to pick up where you left off?</div></div>
+          <div class="chat-row user" data-delay="4000"><div class="avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="5" fill="#FFF"/><ellipse cx="12" cy="20" rx="8" ry="5" fill="#FFF"/><circle cx="9" cy="7" r="0.5" fill="#EA580C"/><circle cx="15" cy="7" r="0.5" fill="#EA580C"/><path d="M10 9.5C10.5 10 11.5 10.5 14 9.5" stroke="#EA580C" stroke-width="0.5" stroke-linecap="round"/></svg></div><div class="chat-bubble user">Actually, I need a new font for it</div></div>
+          <div class="chat-row agent" data-delay="6500"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">Based on your minimalist designs, I'd suggest Söhne or Neue Haas Grotesk. They pair well with the colors you've been using.</div></div>
+          <div class="chat-row user" data-delay="11500"><div class="avatar user"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="5" fill="#FFF"/><ellipse cx="12" cy="20" rx="8" ry="5" fill="#FFF"/><circle cx="9" cy="7" r="0.5" fill="#EA580C"/><circle cx="15" cy="7" r="0.5" fill="#EA580C"/><path d="M10 9.5C10.5 10 11.5 10.5 14 9.5" stroke="#EA580C" stroke-width="0.5" stroke-linecap="round"/></svg></div><div class="chat-bubble user">Söhne looks perfect, add it to my project</div></div>
+          <div class="chat-row agent" data-delay="14000"><div class="avatar agent"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3L14.5 8.5L20 9.5L16 14L17 20L12 17L7 20L8 14L4 9.5L9.5 8.5L12 3Z" fill="#FFF"/><circle cx="12" cy="12" r="2" fill="#8B5CF6"/></svg></div><div class="chat-bubble agent">Added! I've applied Söhne to your Q1 campaign headlines. Ready when you are.</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 10: End slide -->
+    <div class="slide title-only" data-duration="6000" data-end="true">
+      <div class="end-slide">
+        <svg class="adobe-logo" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="100" height="100" fill="#FF0000"/>
+          <path d="M40 20H20V80L40 20Z" fill="white"/>
+          <path d="M60 20H80V80L60 20Z" fill="white"/>
+          <path d="M50 47L65 80H53L47 64H35L50 47Z" fill="white"/>
+        </svg>
+        <p class="end-tagline">Empower everyone to create</p>
+        <div class="end-word-container">
+          <span class="end-word good">good</span>
+          <span class="end-word great">great</span>
+          <span class="end-word exceptional">exceptional</span>
+        </div>
+        <p class="end-tagline">conversations</p>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="progress-container">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <button class="restart-btn" id="restartBtn">↻ Restart</button>
+  <div class="controls-hint">Use ← → arrow keys to navigate</div>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const progressBar = document.getElementById('progressBar');
+    const restartBtn = document.getElementById('restartBtn');
+
+    let currentSlide = 0;
+    let slideTimeout = null;
+    let isPaused = false;
+    let isComplete = false;
+    let slideStartTime = 0;
+    let endWordInterval = null;
+
+    const totalDuration = Array.from(slides).reduce((sum, slide) => {
+      return sum + parseInt(slide.dataset.duration || 3000);
+    }, 0);
+
+    function getElapsedBefore(slideIndex) {
+      let elapsed = 0;
+      for (let i = 0; i < slideIndex; i++) {
+        elapsed += parseInt(slides[i].dataset.duration || 3000);
+      }
+      return elapsed;
+    }
+
+    function updateProgress() {
+      if (isPaused || isComplete) return;
+      const elapsed = Date.now() - slideStartTime;
+      const currentDuration = parseInt(slides[currentSlide].dataset.duration || 3000);
+      const elapsedBefore = getElapsedBefore(currentSlide);
+      const totalElapsed = elapsedBefore + Math.min(elapsed, currentDuration);
+      const progress = (totalElapsed / totalDuration) * 100;
+      progressBar.style.width = `${Math.min(progress, 100)}%`;
+    }
+
+    function streamText(bubble, delay) {
+      const text = bubble.textContent;
+      const words = text.split(' ');
+      bubble.innerHTML = '<span class="streaming-text">' +
+        words.map(w => `<span class="word">${w}</span>`).join(' ') +
+        '</span>';
+      const wordSpans = bubble.querySelectorAll('.word');
+      wordSpans.forEach((span, i) => {
+        setTimeout(() => span.classList.add('visible'), delay + (i * 80));
+      });
+    }
+
+    function animateChat(slide) {
+      const chatRows = slide.querySelectorAll('.chat-row');
+
+      chatRows.forEach((row) => {
+        const delay = parseInt(row.dataset.delay || 0);
+
+        setTimeout(() => {
+          row.classList.add('animate-in');
+          const bubble = row.querySelector('.chat-bubble');
+          if (bubble) streamText(bubble, 150);
+        }, delay);
+      });
+    }
+
+    function resetChat(slide) {
+      const chatRows = slide.querySelectorAll('.chat-row');
+
+      chatRows.forEach(row => {
+        row.classList.remove('animate-in');
+        const bubble = row.querySelector('.chat-bubble');
+        if (bubble) {
+          const streamingText = bubble.querySelector('.streaming-text');
+          if (streamingText) bubble.textContent = streamingText.textContent;
+        }
+      });
+    }
+
+    function animateEndSlide(slide) {
+      const words = slide.querySelectorAll('.end-word');
+      let currentWord = 0;
+
+      words[0].classList.add('visible');
+
+      endWordInterval = setInterval(() => {
+        words[currentWord].classList.remove('visible');
+        currentWord = (currentWord + 1) % words.length;
+        words[currentWord].classList.add('visible');
+      }, 1500);
+    }
+
+    function resetEndSlide(slide) {
+      if (endWordInterval) {
+        clearInterval(endWordInterval);
+        endWordInterval = null;
+      }
+      const words = slide.querySelectorAll('.end-word');
+      words.forEach(word => word.classList.remove('visible'));
+    }
+
+    function showSlide(index) {
+      slides.forEach((slide) => {
+        slide.classList.remove('active');
+        if (slide.dataset.chat) resetChat(slide);
+        if (slide.dataset.end) resetEndSlide(slide);
+      });
+
+      slides[index].classList.add('active');
+
+      if (slides[index].dataset.chat) animateChat(slides[index]);
+      if (slides[index].dataset.end) animateEndSlide(slides[index]);
+
+      slideStartTime = Date.now();
+    }
+
+    function nextSlide() {
+      if (currentSlide < slides.length - 1) {
+        currentSlide++;
+        showSlide(currentSlide);
+        scheduleNext();
+      } else {
+        isComplete = true;
+        progressBar.style.width = '100%';
+        restartBtn.classList.add('show');
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        currentSlide--;
+        showSlide(currentSlide);
+        scheduleNext();
+      }
+    }
+
+    function scheduleNext() {
+      clearTimeout(slideTimeout);
+      if (isPaused || isComplete) return;
+      const duration = parseInt(slides[currentSlide].dataset.duration || 3000);
+      slideTimeout = setTimeout(nextSlide, duration);
+    }
+
+    function restart() {
+      currentSlide = 0;
+      isComplete = false;
+      isPaused = false;
+      progressBar.style.width = '0%';
+      restartBtn.classList.remove('show');
+      showSlide(0);
+      scheduleNext();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        if (isComplete) restart();
+        else nextSlide();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    const slideshow = document.getElementById('slideshow');
+    slideshow.addEventListener('mouseenter', () => {
+      if (!isComplete) {
+        isPaused = true;
+        clearTimeout(slideTimeout);
+      }
+    });
+
+    slideshow.addEventListener('mouseleave', () => {
+      if (!isComplete) {
+        isPaused = false;
+        scheduleNext();
+      }
+    });
+
+    restartBtn.addEventListener('click', restart);
+    setInterval(updateProgress, 50);
+    showSlide(0);
+    scheduleNext();
+  </script>
+</body>
+</html>
